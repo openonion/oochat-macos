@@ -1,152 +1,148 @@
-# oochat for macOS
+# oochat for Apple
 
-[![Basic CI](https://github.com/openonion/oochat-macos/actions/workflows/ci.yml/badge.svg)](https://github.com/openonion/oochat-macos/actions/workflows/ci.yml)
-[![Pre-publication audit](https://github.com/openonion/oochat-macos/actions/workflows/audit.yml/badge.svg)](https://github.com/openonion/oochat-macos/actions/workflows/audit.yml)
+Native iOS and macOS chat clients for [ConnectOnion](https://github.com/openonion/connectonion) AI agents, built with SwiftUI. Both apps talk to agents over **OIP 0.1** (the OpenOnion protocol) and share one networking and protocol layer, `SharedCore`.
 
-Native SwiftUI desktop client for [ConnectOnion](https://docs.connectonion.com/)
-agents. Connect to an agent by its `0x…` address and talk to it — the same
-protocol the [web client](https://github.com/openonion/oo-chat) speaks — or let
-the app run an agent for you locally in Docker.
+COMP9900 capstone project, team **F15C CAKE** (UNSW, 26T3).
 
-![New-agent home with prompt suggestions](docs/screenshots/01-welcome.png)
+## Features
 
-## Who this is for
+- **Connect to agents by address.** Paste an agent's `0x…` public address to connect, directly or through the OpenOnion relay.
+- **Multiple agents.** Add, switch between and delete several agents. The list is saved on the device and reconnects on launch.
+- **Chat with live progress.** Streaming replies, Markdown rendering, tool-call progress and file attachments.
+- **Approvals.** Approve or deny tool requests from the agent inside the chat.
+- **Chat history (Session Sync).** Browse past chats, reopen a conversation and start a new one.
+- **Control Center.** Agent status, address, balance, session owner and recent activity.
+- **Work Rooms.** View Claude Code and Codex sessions that the agent runs.
+- **Identity.** Each app signs messages with its own Ed25519 key, stored in the Keychain. Export and import let your iPhone and Mac share one identity and see the same chat history.
+- **Invite codes.** Agents that need an invite can be unlocked from the app.
 
-This is a starting point, not a finished product you are meant to use as-is.
+## Repository layout
 
-If you are running ConnectOnion agents and your users want a native macOS app
-rather than a browser tab, fork this, change the four things under
-[Make it yours](#make-it-yours), and ship it. The web client is the default
-answer; this exists for when the default is not enough.
-
-## What it does
-
-- Connect by `0x…` address or direct URL, with address normalisation and a
-  `GET /info` check before the app claims it is connected
-- Streamed replies with live execution traces — you see which tool is running
-  and how long it took, not just a spinner
-- Markdown, code and math rendering, with per-message usage footers
-- Multiple sessions per agent, kept on device, with rename and delete
-- Saved agent configurations
-- Ed25519 identity generated on first launch, written owner-only (`0600`)
-- File attachments and voice input in the composer
-- Cooperative interrupt: stop a run that is already streaming
-- Reconnection with session recovery after a network drop
-- System light/dark, keyboard shortcuts, drag-and-drop
-
-| | |
-| --- | --- |
-| ![Chat with streaming execution status and session sidebar](docs/screenshots/02-chat-execution.png)<br>**Streaming status** — rendering, per-message stats, multi-session sidebar. | ![Settings: wallet, API key, Docker config, appearance, saved agents](docs/screenshots/03-settings.png)<br>**Settings** — credits, key handling, Docker runtime, appearance, saved agents. |
-| ![Connect Agent form with validation](docs/screenshots/04-connect-agent.png)<br>**Connecting** — by `0x` address or direct URL, with guided failure states. | ![PDF attachment with a multi-step execution trace](docs/screenshots/05-file-attachment.png)<br>**Attachments** — tool steps stream live with timings. |
-
-### The local agent
-
-Unlike the web client, this app can manage an agent for you. Opening it starts a
-Docker Compose project running a ConnectOnion agent on your own machine; closing
-the last window stops it. Identity and workspace live in named Docker volumes and
-survive restarts and image upgrades.
-
-Only the loopback endpoint is published to macOS — the local agent is not
-reachable from other machines. Remote agents you add by address or direct URL are
-ordinary network connections and have nothing to do with this.
-
-If you only ever connect to remote agents, Docker is optional.
-
-### What it does not do
-
-- No iOS or iPad build — see the sibling clients for those platforms
-- The local-agent feature needs Docker; without it, remote agents still work
-- Identity is stored as an owner-only file rather than in the macOS Keychain.
-  That is deliberate — it keeps key handling identical across our clients — but
-  it means the key is protected by file permissions, not by the Secure Enclave
+```
+OOchat_Apple.xcworkspace   Open this in Xcode, it contains all three projects
+SharedCore/                Swift package: protocol, networking, identity, storage, Work Rooms (+ tests)
+OOChatIOS/                 iOS app (SwiftUI)
+OOChatMac/                 macOS app (SwiftUI)
+```
 
 ## Requirements
 
-| | |
-|---|---|
-| macOS | 15.7 or later |
-| Xcode | 16 or later (the project is `objectVersion 77`) |
-| Docker | Only for the local-agent feature |
-| An agent | See [connectonion](https://github.com/openonion/connectonion) — `pip install connectonion`, then `co init` |
+- macOS with **Xcode 27** or later (the apps target iOS 27 and macOS 27)
+- An iOS Simulator or iPhone for the iOS app
+- Python 3 with [ConnectOnion](https://pypi.org/project/connectonion/) to run a local test agent (optional)
 
-## Build and run
+## Getting started
 
-```sh
-git clone https://github.com/openonion/oochat-macos.git
-cd oochat-macos
-open ConnectOnionMacClient.xcodeproj
+1. Clone the repository and open the workspace:
+   ```
+   git clone https://gitlab.cse.unsw.edu.au/coursework/comp3900/26t3/capstone-projects/9900-f15c-cake/project.git
+   cd project
+   open OOchat_Apple.xcworkspace
+   ```
+2. In Xcode, pick the **OOChatMac** scheme (My Mac) or the **OOChatIOS** scheme (an iPhone simulator), then press **Run** (⌘R).
+3. In the app, tap **Add agent** and paste an agent address.
+
+## Running a local test agent
+
+```
+pip install connectonion
+co create my-agent
+cd my-agent
+python agent.py
 ```
 
-Build and run the `ConnectOnionMacClient` scheme, or from the command line:
+The agent prints its `0x…` address when it starts. Paste that into **Add agent**.
 
-```sh
-xcodebuild -project ConnectOnionMacClient.xcodeproj \
-           -scheme ConnectOnionMacClient \
-           -configuration Release build
+To test several agents at once, run each one from its own folder with its own key (`.co/keys/`) and a different `port` in `.co/host.yaml`.
+
+## Agent-defined Control Center on iOS and macOS
+
+Send a dashboard snapshot over the existing OIP connection to replace the selected
+agent's panel. Each snapshot carries a complete replacement, so the Agent can
+send another snapshot whenever the content or layout changes.
+
+```json
+{"type":"DASHBOARD_SNAPSHOT","html":"<h1>Project status</h1><p>3 tasks completed</p>"}
 ```
 
-## Configure
+Use an HTML fragment with inline CSS, inline JavaScript, and embedded data images.
+Inline scripts can handle clicks and update the page, for example to add and
+delete memo entries. For a form, handle the submit event and call
+`event.preventDefault()` before updating the DOM. The panel blocks external
+resources, embedded webpages, and in-panel navigation. User-clicked HTTPS
+links and user-initiated new windows are handed to the system URL opener.
+For a button that opens a website, use a styled HTTPS link:
 
-| What | Where | Default |
-|---|---|---|
-| Remote agent endpoint | In-app, per saved agent | — |
-| Local agent port | `docker-compose.yml` | `127.0.0.1:8000` |
-| Identity key | `~/Library/Application Support/ai.openonion.oochat.macos/` | generated on first launch |
+```html
+<a href="https://www.unsw.edu.au/" style="display:inline-block;padding:8px 12px;background:#174ea6;color:white;border-radius:6px;text-decoration:none">Open UNSW</a>
+```
 
-The local-agent discovery target is compiled in under `#if DEBUG` only; release
-builds never poll for it.
-
-## Make it yours
-
-| # | What | Where |
-|---|---|---|
-| 1 | Bundle identifier | `ConnectOnionMacClient.xcodeproj/project.pbxproj` — currently `ai.openonion.oochat.macos` |
-| 2 | Display name | `ConnectOnionMacClient/Info.plist` |
-| 3 | Icon | `Onion.xcassets` |
-| 4 | Application Support directory | `Networking/ConnectOnionIdentityStore.swift`, `Services/UsageStore.swift` |
-
-## Architecture
-
-SwiftUI views over view models over a protocol client. `Views/` renders,
-`ViewModels/` holds session and connection state, `Networking/` owns the wire
-protocol and the Ed25519 identity, `Services/` covers usage accounting and the
-Docker runtime. The Python side (`host_agent.py`, `docker/`) is the local agent
-the app manages; it is not part of the client itself.
-
-## Documentation
-
-| Document | Contents |
-|---|---|
-| [Installation Manual](docs/installation-manual.md) | Install, build, launch, troubleshooting |
-| [Guide for Experienced Users](docs/user-guide-experienced.md) | Full walkthrough including credits, keys and tests |
-| [Run Guide](docs/team-guide.md) | Build, run, logs, test — the day-to-day commands |
-| [Robustness Testing](docs/robustness-testing.md) | Failure matrix, invariants, and where the live-model boundary sits |
-| [Release Guide](docs/RELEASE.md) | Version bump, tag workflow, DMG and GHCR publishing |
-
-## Releases
-
-Semantic version tags publish two matched artifacts: an ad-hoc-signed macOS DMG
-on GitHub Releases and a multi-architecture local-agent image on GHCR. The app
-pins the exact image version in `Info.plist`. See [docs/RELEASE.md](docs/RELEASE.md)
-for the required version changes and verification gates.
+HTML is limited to 256 KiB of UTF-8.
+Send `{"type":"DASHBOARD_SNAPSHOT","html":null}` to restore the built-in
+overview. The latest HTML is held in memory per agent. Use `localStorage` to
+keep entries when a replacement snapshot reloads the same open panel. Storage
+is scoped to that agent's WebView and is discarded when that WebView is closed
+or replaced.
 
 ## Tests
 
-291 automated tests — 223 Swift, 68 Python — with 86.8% line coverage on the
-client and 88% branch coverage on the agent runtime.
+These tests need a Mac with Xcode 27 or later. SharedCore uses Apple-only frameworks (CryptoKit, Security, Darwin), so `swift test` does not build on Linux, Windows or in Docker.
 
-```sh
-xcodebuild test -project ConnectOnionMacClient.xcodeproj -scheme ConnectOnionMacClient
-pytest
+The protocol and networking logic is tested in `SharedCore`:
+
 ```
+cd SharedCore
+swift test
+```
+
+`LiveAgentTests` only runs against a real agent. Set `OOCHAT_LIVE_AGENT_ADDRESS` (and optionally `OOCHAT_LIVE_DIRECT_URL` or `OOCHAT_LIVE_RELAY_URL`) to enable it.
+
+## CI/CD and Docker
+
+### Why the apps are not built in Docker or GitLab CI
+
+oochat for Apple is a pair of native iOS and macOS apps, and they can't be containerised:
+
+- **Xcode and the Apple SDKs only run on macOS, on Apple hardware.** Apple's licence doesn't allow macOS to run in a container, and there are no macOS Docker images. Docker containers share the host's Linux kernel.
+- **The iOS app has to run in the iOS Simulator or on an iPhone**, which also need Xcode on a Mac.
+- **Our GitLab instance only has Linux runners.** `xcodebuild` can't run on them. GitLab's hosted macOS runners are only available on gitlab.com paid tiers.
+- **Even the shared Swift package can't be tested on Linux yet.** `SharedCore` uses Apple-only frameworks: `CryptoKit` for Ed25519 signing, `Security` for the Keychain, and `Darwin`.
+
+As the course allows for mobile apps, the apps are tested on a Mac instead (see [How the system is tested](#how-the-system-is-tested)).
+
+### What does run in Docker: the agent backend
+
+The apps talk to a ConnectOnion agent, which is a Python service and **can** run in Docker. A ConnectOnion project includes a `Dockerfile`:
+
+```
+cd my-agent
+docker build -t oochat-agent .
+docker run --rm --env-file .env -p 8000:8000 oochat-agent
+```
+
+The agent prints its `0x…` address when it starts. Paste that into **Add agent** in either app. It connects through the OpenOnion relay, so the app doesn't need to reach the container directly.
+
+An agent's address comes from its key in `.co/keys/`. If the project has no key of its own, the container creates a new one each time it starts, which gives the agent a new address. To keep the same address, create a key in the project before building the image, or mount `.co/keys` as a volume.
+
+### How the system is tested
+
+Instead of a CI pipeline, every change is checked on a Mac before it's merged into `main`:
+
+1. **Unit and integration tests:** `cd SharedCore && swift test`. These run the protocol, signing, session sync, history, approvals, QR code and Work Room logic against stubbed WebSocket and HTTP transports, covering both happy and sad cases.
+2. **Build both apps:** in Xcode, build the **OOChatMac** and **OOChatIOS** schemes. Any build error blocks the merge.
+3. **End-to-end test against a live agent:** set `OOCHAT_LIVE_AGENT_ADDRESS` and run `swift test` to run `LiveAgentTests` against a real agent. This depends on the OpenOnion relay and network, so it can fail for reasons outside our control. That's why it's turned off by default.
+4. **Manual system testing:** check the user-facing features (adding several agents, chatting, approvals, history, QR scanning, identity export/import) in the iOS Simulator and the Mac app, using a local agent.
+
+### Future work
+- Further features upon client request 
+- break repo up into small bits to merge with main repo for client
 
 ## Contributing
 
-Issues and pull requests are welcome at
-<https://github.com/openonion/oochat-macos>.
+- Branch from `main` with the Jira key in the name, e.g. `feature/F15CCAKE-47-multiple-agents`.
+- Open a merge request into `main` and build both apps and run `swift test` before merging.
+- When resolving conflicts, merge line by line. Don't take one whole side of a file.
 
-## License
+## Team
 
-MIT — see [LICENSE](LICENSE).
-
-Copyright (c) 2026 ConnectOnion PTY LTD.
+F15C CAKE: COMP9900 Information Technology Project, UNSW Sydney.
